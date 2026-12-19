@@ -193,23 +193,25 @@ $('focus').onclick=()=>{
  let region=R[routes[starts[g.slot]][0][0][0]]
  zoom=3.6;ox=600-zoom*(600+(region[0]+region[2])/20.48);oy=600-zoom*(600-(region[1]+region[3])/20.48);clamp()
 }
-cv.onwheel=e=>{e.preventDefault();let [x,y]=pos(e),z=Math.min(9,Math.max(1,zoom*(e.deltaY<0?1.25:.8)));ox=x-(x-ox)*z/zoom;oy=y-(y-oy)*z/zoom;zoom=z;clamp();hover=spot(e)}
-cv.ondblclick=()=>{zoom=1;ox=oy=0}
+cv.onwheel=e=>{e.preventDefault();let [x,y]=pos(e),z=Math.min(9,Math.max(1,zoom*(e.deltaY<0?1.25:.8)));ox=x-(x-ox)*z/zoom;oy=y-(y-oy)*z/zoom;zoom=z;hover=spot(e)}
+cv.ondblclick=e=>{zoom=1;ox=oy=0;hover=spot(e)}
 cv.oncontextmenu=e=>e.preventDefault()
 cv.onpointerdown=e=>{if(e.button!==0)return;down=pos(e);drag=false;cv.setPointerCapture(e.pointerId)}
-cv.onpointermove=e=>{hover=spot(e);if(down){let p=pos(e),dx=p[0]-down[0],dy=p[1]-down[1];if(Math.hypot(dx,dy)>5||drag){drag=true;ox+=dx;oy+=dy;clamp();down=p}}}
+cv.onpointermove=e=>{if(down){let p=pos(e),dx=p[0]-down[0],dy=p[1]-down[1];if(Math.hypot(dx,dy)>5||drag){drag=true;ox+=dx;oy+=dy;down=p}}hover=spot(e)}
 cv.onpointerleave=()=>hover=null
 cv.onpointercancel=()=>down=null
 cv.onpointerup=e=>{
  if(g.over||g.lost)return
  let p=spot(e)
+ const [sx,sy]=pos(e)
+ const outside=sx<ox||sy<oy||sx>=ox+1200*zoom||sy>=oy+1200*zoom
  if(e.button===2){
   if(building||casting||order)cancelCommand()
-  else moveWorker(e)
+  else if(!outside)moveWorker(e)
   return
  }
  if(e.button!==0||!down)return
- down=null;if(drag)return
+ down=null;if(drag||outside)return
  if(choice){
   if(!g.build(choice,p.x,p.y,null,e.shiftKey))return msg(g.can(p.x,p.y)?'金幣不足':'這裡無法建造，請重新選擇位置')
   msg('已安排建造 '+clean(U[choice].Name))
@@ -231,7 +233,9 @@ cv.onpointerup=e=>{
 }
 function dot(x,y,r,color){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()}
 function draw(){
- c.setTransform(zoom,0,0,zoom,ox,oy);c.fillStyle='#162715';c.fillRect(0,0,1200,1200)
+ c.setTransform(1,0,0,1,0,0);c.fillStyle='#0b1712';c.fillRect(0,0,1200,1200)
+ c.save();c.setTransform(zoom,0,0,zoom,ox,oy)
+ c.beginPath();c.rect(0,0,1200,1200);c.clip()
  c.drawImage(ground,0,0,1200,1200)
  c.translate(600,600);c.scale(1/10.24,-1/10.24)
  for(let [i,k] of [...starts].entries()){
@@ -284,7 +288,7 @@ function draw(){
  dot(shot.x,y,22,colors[shot.u.atkType1]||'#fff');dot(shot.x,y,10,'white')
  }
  for(let s of g.shots){c.globalAlpha=s.life/.14;dot(s.x,s.y,80-s.life*270,colors[s.type]||'white')}c.globalAlpha=1
- c.setTransform(1,0,0,1,0,0)
+ c.restore()
  if(g.over||started&&!playing&&!hover){c.fillStyle='#071913ce';c.fillRect(0,532,1200,136);c.textAlign='center';c.font='bold 48px system-ui';c.fillStyle='#fff6cd';c.fillText(g.over||'暫停',600,614)}
 }
 function hud(){
